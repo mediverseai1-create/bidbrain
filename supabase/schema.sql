@@ -1,10 +1,3 @@
-create table if not exists contact_messages (
-  id uuid primary key default gen_random_uuid(),
-  email text not null, message text not null,
-  created_at timestamptz default now()
-);
-alter table contact_messages enable row level security; -- no policies: only the service role can write
-
 create table if not exists profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   plan text not null default 'free' check (plan in ('free','growth','scale','pro')),
@@ -48,4 +41,4 @@ create policy "read own generations" on ai_generations for select using (auth.ui
 grant usage on schema public to authenticated, service_role;
 grant select, insert, update, delete on campaigns to authenticated;
 grant select on profiles, ai_generations to authenticated;
-grant all on profiles, campaigns, ai_generations, contact_messages to service_role;
+grant all on profiles, campaigns, ai_generations to service_role;

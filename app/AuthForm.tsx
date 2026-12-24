@@ -1,34 +1,52 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import Logo from "./Logo";
+function destination() {
+  const plan = new URLSearchParams(location.search).get("plan");
+  return plan && /^(growth|scale|pro)$/.test(plan) ? `/checkout?plan=${plan}` : "/dashboard";
+}
+const unreachable = "We could not reach the sign-in service. Check your connection and try again.";
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
-  const [msg, setMsg] = useState(""); const router = useRouter();
+  const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false); const [query, setQuery] = useState("");
+  const router = useRouter(); const signup = mode === "signup";
+  useEffect(() => {
+    setQuery(location.search);
+    if (location.hash.includes("error")) setMsg("That link has expired or was already used. Sign in, or request a new link.");
+  }, []);
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setMsg("");
-    const { error, data } = mode === "signup"
-      ? await supabase.auth.signUp({ email, password })
-      : await supabase.auth.signInWithPassword({ email, password });
-    if (error) return setMsg(error.message);
-    if (mode === "signup" && !data.session) return setMsg("Check your email to confirm your account.");
-    router.push("/dashboard");
+    e.preventDefault(); setMsg(""); setBusy(true);
+    try {
+      const { error, data } = signup
+        ? await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}${destination()}` } })
+        : await supabase.auth.signInWithPassword({ email, password });
+      if (error) setMsg(error.message);
+      else if (signup && !data.session) setMsg("Check your inbox and open the confirmation link to activate your account.");
+      else router.push(destination());
+    } catch { setMsg(unreachable); }
+    setBusy(false);
   }
   async function reset() {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/reset-password` });
-    setMsg(error ? error.message : "Password reset email sent.");
+    if (!email) return setMsg("Enter your work email first.");
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/reset-password` });
+      setMsg(error ? error.message : "Check your inbox for the password reset link.");
+    } catch { setMsg(unreachable); }
   }
   return (
-    <main className="min-h-screen grid place-items-center bg-slate-50">
-      <form onSubmit={submit} className="bg-white p-8 rounded-2xl shadow w-96 space-y-4">
-        <h1 className="text-2xl font-bold">{mode === "signup" ? "Create your account" : "Sign in"}</h1>
-        <input className="w-full border rounded-lg p-3" type="email" placeholder="Email" required value={email} onChange={e => setEmail(e.target.value)} />
-        <input className="w-full border rounded-lg p-3" type="password" placeholder="Password" required minLength={8} value={password} onChange={e => setPassword(e.target.value)} />
-        <button className="w-full rounded-full bg-black text-white py-3 font-semibold">{mode === "signup" ? "Sign up free" : "Sign in"}</button>
-        {mode === "login" && <button type="button" onClick={reset} className="text-sm underline">Forgot password?</button>}
-        {msg && <p className="text-sm text-red-600">{msg}</p>}
-        <p className="text-sm">{mode === "signup" ? <>Have an account? <Link href="/login" className="underline">Sign in</Link></> : <>New here? <Link href="/signup" className="underline">Sign up</Link></>}</p>
+    <main className="min-h-screen flex flex-col items-center justify-center gap-6 bg-slate-50 p-4">
+      <Logo />
+      <form onSubmit={submit} className="card w-full max-w-sm space-y-4">
+        <h1 className="text-2xl font-bold">{signup ? "Create your account" : "Sign in"}</h1>
+        <input className="input" type="email" aria-label="Work email" placeholder="Work email" required value={email} onChange={e => setEmail(e.target.value)} />
+        <input className="input" type="password" aria-label="Password" placeholder="Password (8 characters minimum)" required minLength={8} value={password} onChange={e => setPassword(e.target.value)} />
+        <button className="btn w-full" disabled={busy}>{signup ? "Create account" : "Sign in"}</button>
+        {!signup && <button type="button" onClick={reset} className="text-sm underline cursor-pointer">Forgot password?</button>}
+        {msg && <p role="status" className="text-sm text-indigo-700">{msg}</p>}
+        <p className="text-sm">{signup ? "Already registered? " : "New to BidBrain? "}<Link className="underline" href={`${signup ? "/login" : "/signup"}${query}`}>{signup ? "Sign in" : "Sign up"}</Link></p>
       </form>
     </main>
   );

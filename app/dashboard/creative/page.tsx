@@ -7,17 +7,18 @@ export default function Creative() {
   async function go(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setErr("");
     const r = await api("/api/ai/creative", Object.fromEntries(new FormData(e.currentTarget))); setBusy(false);
-    r.ok ? setV(r.data.variations) : setErr(r.data.error);
+    if (r.ok) setV(r.data.variations); else setErr(r.data.error);
   }
   return (<div className="max-w-2xl">
-    <h1 className="text-3xl font-bold mb-4">Creative Studio</h1>
+    <h1 className="text-3xl font-bold mb-2">Creative Studio</h1>
+    <p className="text-slate-600 mb-5">Brief the AI and receive three ad variations to test.</p>
     <form onSubmit={go} className="space-y-3">
-      <input name="product" required placeholder="Your product" className="w-full border rounded-lg p-3" />
-      <input name="audience" placeholder="Target audience" className="w-full border rounded-lg p-3" />
-      <textarea name="inspiration" placeholder="Paste a competitor ad concept for inspiration (optional)" rows={3} className="w-full border rounded-lg p-3" />
-      <button disabled={busy} className="rounded-full bg-black text-white px-6 py-3 font-semibold disabled:opacity-50">{busy ? "Generating…" : "Generate variations"}</button>
+      <input name="product" required maxLength={500} aria-label="Product or offer" placeholder="Product or offer" className="input" />
+      <input name="audience" maxLength={500} aria-label="Target audience" placeholder="Target audience" className="input" />
+      <textarea name="inspiration" maxLength={2000} aria-label="Reference angle" placeholder="Reference angle (optional)" rows={3} className="input" />
+      <button disabled={busy} className="btn">{busy ? "Generating" : "Generate variations"}</button>
     </form>
-    {err && <p className="text-red-600 mt-4">{err}</p>}
-    <div className="mt-6 space-y-4">{v.map((x, i) => <div key={i} className="bg-white p-5 rounded-2xl shadow"><b>{x.headline}</b><p className="mt-2 text-sm">{x.primaryText}</p><span className="inline-block mt-3 text-xs border rounded-full px-3 py-1">{x.cta}</span></div>)}</div>
+    {err && <p role="status" className="text-red-700 mt-4">{err}</p>}
+    <div className="mt-6 space-y-4">{v.map((x, i) => <div key={i} className="card"><b>{x.headline}</b><p className="mt-2 text-sm">{x.primaryText}</p><p className="mt-3 text-xs text-slate-500">Call to action: {x.cta}</p></div>)}</div>
   </div>);
 }

@@ -1,9 +1,9 @@
+const all = ["Waste Intelligence", "AI Decision Engine", "Creative Studio", "CSV import"];
 export const plans = [
-  { name: "Free", price: 0, link: "/signup", cta: "Sign up free", features: ["1 ad account", "Weekly waste scan", "10 AI credits / month"] },
-  { name: "Growth", price: 47, link: process.env.NEXT_PUBLIC_STRIPE_LINK_GROWTH!, cta: "Upgrade to Growth", features: ["3 ad accounts", "Daily budget guard", "Creative generator", "200 AI credits"] },
-  { name: "Scale", price: 57, link: process.env.NEXT_PUBLIC_STRIPE_LINK_SCALE!, cta: "Upgrade to Scale", features: ["10 ad accounts", "Competitor ad library", "Automated rules", "1,000 AI credits"] },
-  { name: "Pro", price: 97, link: process.env.NEXT_PUBLIC_STRIPE_LINK_PRO!, cta: "Upgrade to Pro", features: ["Unlimited accounts", "Team seats", "Priority support", "5,000 AI credits"] },
+  { id: "free", name: "Free", price: 0, credits: 10, link: "", features: ["10 AI runs per month", ...all] },
+  { id: "growth", name: "Growth", price: 47, credits: 200, link: process.env.NEXT_PUBLIC_STRIPE_LINK_GROWTH ?? "", features: ["200 AI runs per month", ...all] },
+  { id: "scale", name: "Scale", price: 57, credits: 1000, link: process.env.NEXT_PUBLIC_STRIPE_LINK_SCALE ?? "", features: ["1,000 AI runs per month", ...all] },
+  { id: "pro", name: "Pro", price: 97, credits: 5000, link: process.env.NEXT_PUBLIC_STRIPE_LINK_PRO ?? "", features: ["5,000 AI runs per month", ...all] },
 ];
-
-export const creditLimits: Record<string, number> = { free: 10, growth: 200, scale: 1000, pro: 5000 };
+export const creditLimits: Record<string, number> = Object.fromEntries(plans.map(p => [p.id, p.credits]));
 export const amountToPlan: Record<number, string> = { 4700: "growth", 5700: "scale", 9700: "pro" };
